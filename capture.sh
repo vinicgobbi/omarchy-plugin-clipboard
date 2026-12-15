@@ -5,6 +5,7 @@
 # arguments, it snapshots the current selection itself.
 
 set -o pipefail
+umask 077
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
 IMAGE_DIR="$STATE_DIR/clipboard-images"
@@ -26,10 +27,11 @@ fi
 
 emit_image() {
   local mime="$1"
-  local ext tmp hash file
+  local ext tmp hash file meta inode gen
 
   ext=${mime#image/}
   [[ $ext == jpeg ]] && ext=jpg
+  [[ $ext =~ ^[A-Za-z0-9]+$ ]] || return 0
 
   tmp=$(mktemp --tmpdir="$IMAGE_DIR" clipboard.XXXXXX) || return 0
   # Hard cap regardless of what the source claims: an unbounded `cat` here
@@ -43,18 +45,27 @@ emit_image() {
 
   hash=$(sha256sum "$tmp" | awk '{print $1}')
   file="$IMAGE_DIR/$hash.$ext"
-  if [[ -e $file ]]; then
-    rm -f "$tmp"
-    # Reused: mark it fresh so the panel's orphan cleanup (files no entry
-    # points to, older than a few minutes) can't take it before the new
-    # entry for it lands in the history.
-    touch -- "$file"
-  else
-    mv "$tmp" "$file"
-  fi
+  # Same protocol as the native omarchy.clipboard, which shares this folder
+  # and the history: the file lands under its .lock (its sweep and image
+  # cleanup take the same lock) with a fresh mtime, so neither side's orphan
+  # cleanup can take it before the new entry is in the history, and the
+  # entry carries the file's inode and a capture generation.
+  meta=$(
+    {
+      flock 9 || exit 1
+      mv -f -- "$tmp" "$file" || exit 1
+      gen=0
+      [[ -f $IMAGE_DIR/.gen ]] && read -r gen <"$IMAGE_DIR/.gen" || true
+      [[ $gen =~ ^[0-9]+$ ]] || gen=0
+      gen=$((gen + 1))
+      printf '%s\n' "$gen" >"$IMAGE_DIR/.gen"
+      printf '%s %s\n' "$(stat -c '%i' -- "$file")" "$gen"
+    } 9>"$IMAGE_DIR/.lock"
+  ) || { rm -f -- "$tmp"; return 0; }
+  read -r inode gen <<<"$meta"
 
-  jq -cn --arg mime "$mime" --arg path "$file" --arg captured_at "$(date +'%A %H:%M')" \
-    '{type:"image", mime:$mime, path:$path, capturedAt:$captured_at}'
+  jq -cn --arg mime "$mime" --arg path "$file" --arg inode "$inode" --argjson gen "$gen" --arg captured_at "$(date +'%A %H:%M')" \
+    '{type:"image", mime:$mime, path:$path, inode:$inode, gen:$gen, capturedAt:$captured_at}'
 }
 
 emit_text() {

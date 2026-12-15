@@ -110,10 +110,14 @@ Panel {
   // only files named the way capture.sh names them (sha256 + image
   // extension) that no entry references, and only once they're a few
   // minutes old: capture.sh writes the file just before the panel adds its
-  // entry, and touches a reused one, so a capture in flight is never taken.
+  // entry, and moves a fresh copy over a reused one, so a capture in flight
+  // is never taken. Runs under the folder's .lock, like capture.sh and the
+  // native clipboard's own cleanup.
   readonly property string _imageCleanupScript: [
     "cd -- \"$1\" 2>/dev/null || exit 0",
     "shift",
+    "umask 077",
+    "{ exec 9>.lock && flock -w 5 9; } 2>/dev/null || exit 0",
     "keep=\" $* \"",
     "for f in *; do",
     "  [[ $f =~ ^[0-9a-f]{64}\\.(png|jpg|webp|gif|bmp|tiff)$ ]] || continue",

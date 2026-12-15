@@ -6,6 +6,13 @@ A clipboard manager bar icon and popup for the
 style as the other bar icons (power menu, network, ...) instead of a
 full-screen overlay.
 
+> [!WARNING]
+> **Not tested on a real Omarchy install.** This plugin was updated for the
+> changes in Omarchy 4.5 and 4.6 (up to 4.6.1) by checking it against
+> Omarchy's source code, but it hasn't been run on an actual Omarchy
+> machine yet. If something doesn't work, please
+> [open an issue](https://github.com/vinicgobbi/omarchy-plugin-clipboard/issues).
+
 ## What it does
 
 - Bar icon with a dropdown popup: recent text and image copies, a

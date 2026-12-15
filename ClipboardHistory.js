@@ -24,6 +24,14 @@ function normalizeEntry(value) {
     }
     if (value.capturedAt !== undefined && value.capturedAt !== null)
       entry.capturedAt = String(value.capturedAt)
+    // The native omarchy.clipboard shares this history file and tags each
+    // image with the file's inode and a capture generation, which it checks
+    // before deleting an image. Dropping them here, on every rewrite, would
+    // leave its removed images on disk until the next startup sweep.
+    if (value.inode !== undefined && value.inode !== null && /^\d+$/.test(String(value.inode)))
+      entry.inode = String(value.inode)
+    if (value.gen !== undefined && value.gen !== null && /^\d+$/.test(String(value.gen)))
+      entry.gen = Number(value.gen)
     if (pinned) entry.pinned = true
     return entry
   }
@@ -99,7 +107,16 @@ function addEntry(history, entry, limit) {
 
   for (var i = 0; i < values.length; i++) {
     var existing = normalizeEntry(values[i])
-    if (!existing || entryKey(existing) === key) continue
+    if (!existing) continue
+    if (entryKey(existing) === key) {
+      // Same image file captured again: keep the newest generation, as the
+      // native clipboard does, so neither side mistakes it for a stale one.
+      if (normalized.type === "image" && existing.gen && (!normalized.gen || existing.gen > normalized.gen)) {
+        normalized.gen = existing.gen
+        if (existing.inode) normalized.inode = existing.inode
+      }
+      continue
+    }
     if (existing.pinned) {
       next.push(existing)
     } else if (unpinnedUsed < unpinnedBudget) {
