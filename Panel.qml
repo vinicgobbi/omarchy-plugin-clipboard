@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ClipboardHistory.js" as ClipboardHistory
 
@@ -20,8 +21,8 @@ Panel {
   property var anchorItem: null
   property var hostWidget: null
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
@@ -558,7 +559,7 @@ Panel {
 
         Rectangle {
           anchors.fill: parent
-          color: Util.alpha(Color.background, 0.85)
+          color: Util.alpha(Commons.Color.background, 0.85)
         }
 
         MouseArea {
@@ -570,7 +571,7 @@ Panel {
           id: previewCard
           anchors.fill: parent
           anchors.margins: Style.space(12)
-          color: Color.popups.background
+          color: Commons.Color.popups.background
           borderSpec: Border.flat(root.foreground, Style.normalBorderWidth)
           radius: Style.cornerRadius
           padding: Style.space(10)
@@ -660,7 +661,7 @@ Panel {
         size: Style.space(24)
         iconText: rowItem.entry.pinned ? "󰐃" : "󰤱"
         tooltipText: rowItem.entry.pinned ? "Unpin" : "Pin to top"
-        foreground: rowItem.entry.pinned ? Color.accent : root.foreground
+        foreground: rowItem.entry.pinned ? Commons.Color.accent : root.foreground
         anchors.verticalCenter: parent.verticalCenter
         onClicked: root.togglePin(rowItem.entry)
       }
